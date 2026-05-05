@@ -16,6 +16,9 @@ from pathlib import Path
 from typing import Any, AsyncIterator, Callable, Iterable, Optional, Union
 
 from .errors import MissingAuthError, ProviderProtocolError, ProviderTransportError, ReauthRequiredError
+from .logging_utils import get_logger
+
+logger = get_logger(__name__)
 
 INTRO_FRAME_TYPE = 0x0f
 PROMPT_FRAME_TYPE = 0x0d
@@ -539,7 +542,7 @@ async def stream_text_deltas(
     mode: str = DEFAULT_MODE,
     user_agent: str = DEFAULT_USER_AGENT,
     switch_mode_first: bool = False,
-    receive_timeout: float = 4.0,
+    receive_timeout: float = 10.0,
     template_name: str = HOME_TEMPLATE_NAME,
 ) -> AsyncIterator[str]:
     try:
@@ -614,8 +617,10 @@ async def stream_text_deltas(
                         if not current_text:
                             delta = full_text
                         else:
+                            logger.debug("full event mismatch: doesn't start with current_text and current_text is not empty")
                             delta = ""
                     else:
+                        logger.debug("full event mismatch: not longer than current_text")
                         delta = ""
 
                     if delta:

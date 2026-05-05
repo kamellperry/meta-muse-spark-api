@@ -92,9 +92,12 @@ async def _stream_chat_completion(
                             response_id=response_id,
                             delta={"content": chunk},
                             conversation_id=conversation_id,
+                        # Only include bootstrap in the very first content chunk
+                        # to keep the payload small.
                             bootstrap_response=bootstrap_response,
                         )
                     )
+                bootstrap_response = None
     except Exception:
         logger.exception("streaming_failed")
         return
@@ -191,7 +194,7 @@ def create_app(
             receive_timeout=settings.receive_timeout,
         )
         bootstrap_response_text: Optional[str] = None
-        if not body.conversation_id and compiled.bootstrap_prompt:
+        if resolved.template_name == HOME_TEMPLATE_NAME and compiled.bootstrap_prompt:
             bootstrap_response = await provider_generate_fn(
                 MuseProviderRequest(
                     prompt=compiled.bootstrap_prompt,
